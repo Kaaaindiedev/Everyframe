@@ -1,0 +1,35 @@
+name: Build APK
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      # 1. Ambil isi repo
+      - uses: actions/checkout@v4
+      # 2. Siapkan Java
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      # 3. Siapkan Gradle
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.7"
+      # 4. Ekstrak kode aplikasi
+      - run: unzip -q sha-256.zip
+      # 5. Bangun APK
+      - run: gradle -p sha-256 :app:assembleDebug --no-daemon
+      # 6. Beri nama dan buat checksum SHA-256
+      - run: |
+          mkdir out
+          cp sha-256/app/build/outputs/apk/debug/app-debug.apk out/Everyframe.apk
+          cd out
+          sha256sum Everyframe.apk > Everyframe.apk.sha256
+      # 7. Sediakan untuk diunduh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Everyframe-APK
+          path: out/
